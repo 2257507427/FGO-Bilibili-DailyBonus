@@ -342,7 +342,7 @@ def _game_headers(unity_ver: str, platform: dict[str, Any]) -> dict[str, str]:
 
 def toplogin(access_token: str, mid: int, username: str, nickname: str,
              device_id: str, platform_id: str = "android_bili",
-             apple_num: int = 0, apple_min_ap: int = 0, log_cb=print) -> tuple[dict[str, Any], dict[str, Any] | None]:
+             apple_num: int = 3, apple_min_ap: int = 0, log_cb=print) -> tuple[dict[str, Any], dict[str, Any] | None]:
     """执行完整登录链, 返回 (toplogin 响应 payload, 苹果合成结果 apple_num=0 时为 None)。"""
     platform = PLATFORMS[platform_id]
     cn = fetch_game_top()
