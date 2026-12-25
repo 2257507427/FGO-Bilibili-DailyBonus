@@ -1,12 +1,9 @@
 name: FGO B服每日签到
 
+# 由外部定时器 (cron-job.org) 每 3 小时调用 GitHub API 触发 workflow_dispatch
+# 也可在 Actions 页面手动运行; fork 仓库的 on.schedule 不生效, 故不使用
 on:
-  schedule:
-    # 每天北京时间 01:05 (UTC 17:05) 运行签到
-    - cron: '5 17 * * *'
-    # 每 3 小时检查 AP, 达到阈值(默认120)则合成 1 个青铜果实 (UTC :17, 避开整点高峰)
-    - cron: '17 */3 * * *'
-  workflow_dispatch:  # 允许手动触发
+  workflow_dispatch:
 
 jobs:
   checkin:
