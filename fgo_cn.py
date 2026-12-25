@@ -488,7 +488,7 @@ def toplogin(access_token: str, mid: int, username: str, nickname: str,
                 ("userId", sguid), ("appVer", app_ver), ("dateVer", date_ver),
                 ("lastAccessTime", int(time.time())), ("developmentAuthCode", DEVELOPMENT_AUTH_CODE),
                 ("idempotencyKey", str(uuid.uuid4())), ("userAgent", 1), ("dataVer", data_ver),
-                ("id", APPLE_SHOP_ID), ("num", 1),
+                ("id", APPLE_SHOP_ID), ("num", 3),
             ])
             buy_payload = parse_fgo_payload(post(buy_url, buy).text)
             result = _purchase_result(buy_payload)
