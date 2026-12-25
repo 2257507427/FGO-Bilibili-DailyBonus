@@ -22,7 +22,8 @@ jobs:
         run: pip install requests pynacl
 
       - name: FGO daily check-in
-        run: python checkin.py
+        id: checkin
+        run: set -o pipefail; python checkin.py 2>&1 | tee checkin.log
         env:
           FGO_AUTH_JSON: ${{ secrets.FGO_AUTH_JSON }}
           # 每次运行自动合成的青铜果实数量 (0=关闭); 在仓库 Settings > Variables 设置
@@ -35,3 +36,52 @@ jobs:
         run: python update_secret.py
         env:
           FGO_UPDATE_PAT: ${{ secrets.FGO_UPDATE_PAT }}
+
+      - name: Send result email
+        if: always()
+        env:
+          FGO_MAIL_USER: ${{ secrets.FGO_MAIL_USER }}
+          FGO_MAIL_PASS: ${{ secrets.FGO_MAIL_PASS }}
+          FGO_MAIL_TO: ${{ secrets.FGO_MAIL_TO }}
+          CHECKIN_OUTCOME: ${{ steps.checkin.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$FGO_MAIL_USER" ] || [ -z "$FGO_MAIL_PASS" ]; then
+            echo "未配置 FGO_MAIL_USER / FGO_MAIL_PASS, 跳过邮件推送"
+            exit 0
+          fi
+          python - <<'PY'
+          import os, smtplib, ssl, time
+          from email.message import EmailMessage
+
+          user = os.environ["FGO_MAIL_USER"]
+          pwd = os.environ["FGO_MAIL_PASS"]
+          to = os.environ.get("FGO_MAIL_TO") or user
+          outcome = os.environ.get("CHECKIN_OUTCOME", "unknown")
+          run_url = os.environ.get("RUN_URL", "")
+          try:
+              with open("checkin.log", encoding="utf-8", errors="replace") as f:
+                  log = f.read()
+          except FileNotFoundError:
+              log = "(无签到日志)"
+
+          status = "成功" if outcome == "success" else "失败"
+          subject = f"[FGO签到{status}] {time.strftime('%Y-%m-%d %H:%M')}"
+          body = (
+              f"签到结果: {status}\n"
+              f"运行记录: {run_url}\n"
+              + "=" * 40 + "\n"
+              + log
+          )
+          msg = EmailMessage()
+          msg["From"] = user
+          msg["To"] = to
+          msg["Subject"] = subject
+          msg.set_content(body)
+
+          ctx = ssl.create_default_context()
+          with smtplib.SMTP_SSL("smtp.qq.com", 465, context=ctx) as smtp:
+              smtp.login(user, pwd)
+              smtp.send_message(msg)
+          print("邮件推送已发送")
+          PY
