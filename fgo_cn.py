@@ -342,7 +342,7 @@ def _game_headers(unity_ver: str, platform: dict[str, Any]) -> dict[str, str]:
 
 def toplogin(access_token: str, mid: int, username: str, nickname: str,
              device_id: str, platform_id: str = "android_bili",
-             apple_num: int = 3, apple_min_ap: int = 0, log_cb=print) -> tuple[dict[str, Any], dict[str, Any] | None]:
+             apple_num: int = 0, apple_min_ap: int = 0, log_cb=print) -> tuple[dict[str, Any], dict[str, Any] | None]:
     """执行完整登录链, 返回 (toplogin 响应 payload, 苹果合成结果 apple_num=0 时为 None)。"""
     platform = PLATFORMS[platform_id]
     cn = fetch_game_top()
@@ -463,7 +463,7 @@ def toplogin(access_token: str, mid: int, username: str, nickname: str,
                 apple["eta_seconds"] = (threshold - st["ap"]) * AP_RECOVER_SECONDS
             log_cb(f"苹果合成跳过: {reason}")
             return payload, apple
-        log_cb(f"开始合成苹果 (每 40AP 换 1 个, 阈值 {threshold}, 上限 3 个)…")
+        log_cb(f"开始合成苹果 (每 40AP 换 1 个, 阈值 {threshold}, 上限 {apple_num} 个)…")
         seed = _response_usk(payload)
         if seed:
             usk = _next_usk(seed)
@@ -472,7 +472,7 @@ def toplogin(access_token: str, mid: int, username: str, nickname: str,
         est_ap = st["ap"] if st is not None else None
         for i in range(apple_num):
             if est_ap is not None and i > 0:
-                if threshold > 0 and est_ap < threshold:
+                if apple_min_ap >= 0 and threshold > 0 and est_ap < threshold:
                     apple["errors"].append(f"AP={est_ap} < {threshold}, 停止继续合成")
                     break
                 if est_ap < APPLE_COST:
@@ -488,7 +488,7 @@ def toplogin(access_token: str, mid: int, username: str, nickname: str,
                 ("userId", sguid), ("appVer", app_ver), ("dateVer", date_ver),
                 ("lastAccessTime", int(time.time())), ("developmentAuthCode", DEVELOPMENT_AUTH_CODE),
                 ("idempotencyKey", str(uuid.uuid4())), ("userAgent", 1), ("dataVer", data_ver),
-                ("id", APPLE_SHOP_ID), ("num", 3),
+                ("id", APPLE_SHOP_ID), ("num", 1),
             ])
             buy_payload = parse_fgo_payload(post(buy_url, buy).text)
             result = _purchase_result(buy_payload)
